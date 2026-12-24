@@ -3,8 +3,9 @@
 // RadiKool が呼ぶ ffmpeg.exe（録音）/ ffplay.exe（再生）になりすまし、
 // 以下の書き換えとヘッダー挿入を行い、本物の実行ファイルへ丸投げする。
 //
-// 1. 入力URLが LR (mtist.as.smartstream.ne.jp) のとき：
-//    「-headers "Origin: https://listenradio.jp"」を挿入する。
+// 1. 入力URLが LR のとき：旧ホスト (mtist.as.smartstream.ne.jp / http) を
+//    新ホスト (lrst.smartstream.ne.jp / https) へ書き換え（2026-12-19頃の配信URL変更対応）、
+//    Origin / Referer ヘッダーを挿入する。
 // 2. 入力URLが radiko (f-radiko.smartstream.ne.jp) のとき：
 //    alliance-stream の m3u8 プレイリスト URL に自動変換する。
 //
@@ -29,14 +30,17 @@ using System.IO;
 using System.Runtime.InteropServices;
 using System.Text;
 using System.Threading;
+using System.Text.RegularExpressions;
 
 internal static class RkBitWrapper
 {
-    // Origin 注入の対象となる入力URLのホスト（LR の配信CDN）
-    private const string TargetHost = "mtist.as.smartstream.ne.jp";
+    // LR の配信CDNホスト（旧 → 新。2026-12-19頃に旧ホストは 404 になった）
+    private const string OldHost = "mtist.as.smartstream.ne.jp";
+    private const string NewHost = "lrst.smartstream.ne.jp";
 
     // 挿入するヘッダー（末尾 CRLF はヘッダー行の終端）
-    private const string OriginHeaderValue = "Origin: https://listenradio.jp\r\n";
+    private const string OriginHeaderValue =
+        "Origin: https://listenradio.jp\r\nReferer: https://listenradio.jp/\r\n";
 
     // ジョブオブジェクトのハンドル（プロセス終了まで開いたまま保持する）
     private static IntPtr _jobHandle = IntPtr.Zero;
@@ -124,10 +128,18 @@ internal static class RkBitWrapper
             if (args[i].Contains("f-radiko.smartstream.ne.jp"))
             {
                 string stationId = args[i].Split('/')[3];
-                args[i] = "https://alliance-stream-radiko.smartstream.ne.jp/so/playlist.m3u8?station_id=" + stationId + "&l=195&type=b&lsid=alliance&noad=1";
+                args[i] = "https://alliance-stream-radiko.smartstream.ne.jp/so/playlist.m3u8?station_id=" + stationId + "&l=195&type=c&lsid=alliance&noad=1";
             // エリアフリーの場合は以下のコメントを外し、上の行をコメントアウトする
             //  args[i] = "https://alliance-stream-radiko.smartstream.ne.jp/so/playlist.m3u8?station_id=" + stationId + "&l=195&type=c&lsid=alliance&noad=1";
 
+            }
+            // LR 旧URL（http://mtist...）を新URL（https://lrst...）へ書き換える（大文字小文字不問）
+            if (args[i].IndexOf(OldHost, StringComparison.OrdinalIgnoreCase) >= 0)
+            {
+                args[i] = Regex.Replace(args[i],
+                    "(?i)https?://" + Regex.Escape(OldHost), "https://" + NewHost);
+                args[i] = Regex.Replace(args[i],
+                    "(?i)" + Regex.Escape(OldHost), NewHost);
             }
             if (args[i] == "-headers")
             {
@@ -138,7 +150,7 @@ internal static class RkBitWrapper
                 iIndex = i;
             }
             if (hostIndex < 0 &&
-                args[i].IndexOf(TargetHost, StringComparison.OrdinalIgnoreCase) >= 0)
+                args[i].IndexOf(NewHost, StringComparison.OrdinalIgnoreCase) >= 0)
             {
                 hostIndex = i;
             }
