@@ -1,6 +1,10 @@
 # rk-bit-wrapper
 
-> **2026年12月19日頃に配信URLが変更になり、録音・再生ができなくなりました。これをもちまして開発終了とします。**
+> **フォーク版の変更点（2026-12-24）**
+> 2026年12月19日頃の ListenRadio 配信URL変更（旧 `http://mtist.as.smartstream.ne.jp` → 新 `https://lrst.smartstream.ne.jp`）に対応しました。
+> RadiKool が渡す旧URLをラッパー側で新URLへ自動書き換えし、Origin に加えて Referer ヘッダーも付与します。
+> あわせて radiko の alliance 配信をエリアフリー用（`type=c`）に変更しています。
+> 変更したのは `ffmpeg_origin_wrapper.cs` のみです。ビルド済み exe を使う場合は `build.bat` で再ビルドしてください。
 
 **RadiKool で LR 系・radiko 系の放送局を「録音」も「再生」もできるようにするラッパー**です。
 
@@ -13,8 +17,10 @@ LR 経由のコミュニティFMが `403 Forbidden` で失敗する問題の解�
 このツールは RadiKool が呼ぶ `ffmpeg.exe`（録音）と `ffplay.exe`（再生）の両方になりすます
 小さな中継プログラムです。以下の処理を行い、本物（`*.origin.exe`）へそのまま渡します。
 
-1. **LR（`mtist.as.smartstream.ne.jp`）の自動ヘッダー挿入**：
-   入力URLが LR のときだけ `-headers "Origin: https://listenradio.jp"` を挿入します。
+1. **LR の旧URL書き換え＋自動ヘッダー挿入**：
+   入力URLが LR の旧ホスト（`mtist.as.smartstream.ne.jp`）のとき、新ホスト
+   （`lrst.smartstream.ne.jp` / https）へ書き換え、`-headers` で
+   `Origin: https://listenradio.jp` と `Referer: https://listenradio.jp/` を挿入します。
 2. **radiko（`f-radiko.smartstream.ne.jp`）の自動 URL 変換**：
    入力URLが radiko の特定ストリームのとき、alliance 配信の m3u8 プレイリスト URL に自動的に書き換えます。
 
@@ -64,10 +70,10 @@ RadiKool ─再生─▶ ffplay.exe（ラッパー）─┤
 `build.bat` を実行すると、`.NET Framework` の `csc.exe` で
 [`ffmpeg_origin_wrapper.cs`](ffmpeg_origin_wrapper.cs) をコンパイルし、`ffmpeg.wrapper.exe` を生成します。
 
-## エリアフリーに対応する場合
+## エリアフリーについて
 
-127行目あたりのパラメータ `type=b` を `type=c` に変更するとエリアフリーも再生できるらしいです（未確認）。
-そのあたりのコメント行に書き換え済みのものも残しておきました。
+このフォーク版では、radiko の alliance 配信URLのパラメータをエリアフリー用の
+`type=c` に変更済みです。エリアフリーを使わない場合は `type=b` に戻してください。
 
 ## ファイル一覧
 
@@ -84,8 +90,8 @@ RadiKool ─再生─▶ ffplay.exe（ラッパー）─┤
 
 別の Origin やホストに対応させたい場合は、ソース冒頭の定数を変更して `build.bat` で再ビルドします。
 
-- `TargetHost` … ヘッダーを挿入する入力URLのホスト（既定 `mtist.as.smartstream.ne.jp`）
-- `OriginHeaderValue` … 挿入するヘッダー（既定 `Origin: https://listenradio.jp`）
+- `OldHost` / `NewHost` … LR の旧／新ホスト（既定 `mtist.as.smartstream.ne.jp` → `lrst.smartstream.ne.jp`）
+- `OriginHeaderValue` … 挿入するヘッダー（既定 `Origin: https://listenradio.jp` と `Referer: https://listenradio.jp/`）
 
 （本物の実行ファイル名は固定の定数ではなく、ラッパー自身のファイル名から自動導出します。）
 
