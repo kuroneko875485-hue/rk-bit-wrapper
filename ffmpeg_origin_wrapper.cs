@@ -15,7 +15,11 @@
 // 本物の名前は「自分自身のファイル名 + .origin.exe」で自動決定する。
 // そのため、ビルドした 1 つの exe を ffmpeg.exe / ffplay.exe の両方にコピーするだけで両対応できる。
 //
-// NHK など対象ホスト以外、または既に -headers が付いている引数は一切変更せず素通しする。
+// NHK など対象ホスト以外の引数は一切変更せず素通しする。
+// 既に -headers が付いている場合は、その値に Origin / Referer を足す（既にある場合は足さない）。
+//
+// 環境変数 RK_WRAPPER_LOG=1 を付けると、書き換え前後の引数を exe と同じフォルダの
+// rk-wrapper.log に追記する（うまくいかない環境の切り分け用。通常は付けない）。
 // 標準入出力と終了コードは完全に透過するので、RadiKool の録音停止（stdin への 'q'）もそのまま届く。
 //
 // 【停止の確実化】RadiKool は再生停止時にこのラッパー(ffplay.exe)を強制終了(Kill)するが、
@@ -37,6 +41,11 @@ internal static class RkBitWrapper
     // LR の配信CDNホスト（旧 → 新。2026-12-19頃に旧ホストは 404 になった）
     private const string OldHost = "mtist.as.smartstream.ne.jp";
     private const string NewHost = "lrst.smartstream.ne.jp";
+
+    // radiko の alliance 配信タイプ。既定は通常版の "b"。
+    // エリアフリー契約をしていて使う場合だけ "c" に変更する。ビルド前にここだけ変更する。
+    private const string RadikoType = "b";
+    private const string RadikoHost = "f-radiko.smartstream.ne.jp";
 
     // 挿入するヘッダー（末尾 CRLF はヘッダー行の終端）
     private const string OriginHeaderValue =
@@ -71,7 +80,9 @@ internal static class RkBitWrapper
             return 2;
         }
 
+        string[] originalArgs = (string[])args.Clone();
         string[] finalArgs = BuildArgs(args);
+        LogDebug(exeDir, selfBase, originalArgs, finalArgs);
         string commandLine = ArgvToCommandLine(finalArgs);
 
         var psi = new ProcessStartInfo
@@ -88,7 +99,18 @@ internal static class RkBitWrapper
 
         using (var child = new Process { StartInfo = psi })
         {
-            child.Start();
+            try
+            {
+                child.Start();
+            }
+            catch (Exception ex)
+            {
+                // 本物が壊れている・実行形式が合わない等。原因が分かる形で出す。
+                Console.Error.WriteLine(
+                    "[rk-bit-wrapper] 本物の実行ファイルを起動できません: " + realPath);
+                Console.Error.WriteLine("[rk-bit-wrapper] " + ex.Message);
+                return 3;
+            }
 
             // 親(このラッパー)が終了したら子(本物)も必ず終了させる。
             // RadiKool が停止ボタンでラッパーを Kill しても、子の再生/録音が残らないようにする。
@@ -122,16 +144,18 @@ internal static class RkBitWrapper
     {
         int iIndex = -1;
         int hostIndex = -1;
-        bool hasHeaders = false;
+        int headersIndex = -1;
         for (int i = 0; i < args.Length; i++)
         {
-            if (args[i].Contains("f-radiko.smartstream.ne.jp"))
+            if (args[i].IndexOf(RadikoHost, StringComparison.OrdinalIgnoreCase) >= 0)
             {
-                string stationId = args[i].Split('/')[3];
-                args[i] = "https://alliance-stream-radiko.smartstream.ne.jp/so/playlist.m3u8?station_id=" + stationId + "&l=195&type=c&lsid=alliance&noad=1";
-                // 上がエリアフリー版（type=c）。エリアフリーでない場合は下の type=b の行に差し替える
-                // args[i] = "https://alliance-stream-radiko.smartstream.ne.jp/so/playlist.m3u8?station_id=" + stationId + "&l=195&type=b&lsid=alliance&noad=1";
-
+                string stationId = ExtractStationId(args[i]);
+                if (stationId != null)
+                {
+                    args[i] = "https://alliance-stream-radiko.smartstream.ne.jp/so/playlist.m3u8?station_id="
+                        + stationId + "&l=195&type=" + RadikoType + "&lsid=alliance&noad=1";
+                }
+                // 局IDが取れない形なら書き換えず素通しする（落とさない）。
             }
             // LR 旧URL（http://mtist...）を新URL（https://lrst...）へ書き換える（大文字小文字不問）
             if (args[i].IndexOf(OldHost, StringComparison.OrdinalIgnoreCase) >= 0)
@@ -141,9 +165,9 @@ internal static class RkBitWrapper
                 args[i] = Regex.Replace(args[i],
                     "(?i)" + Regex.Escape(OldHost), NewHost);
             }
-            if (args[i] == "-headers")
+            if (headersIndex < 0 && args[i] == "-headers")
             {
-                hasHeaders = true;
+                headersIndex = i;
             }
             if (iIndex < 0 && args[i] == "-i")
             {
@@ -156,9 +180,26 @@ internal static class RkBitWrapper
             }
         }
 
-        // 対象ホストを含まない / 既に -headers 付き なら素通し
-        if (hostIndex < 0 || hasHeaders)
+        // 対象ホストを含まなければ素通し
+        if (hostIndex < 0)
         {
+            return args;
+        }
+
+        // 既に -headers がある場合は、その値に Origin / Referer を足す
+        if (headersIndex >= 0)
+        {
+            int valueIndex = headersIndex + 1;
+            if (valueIndex < args.Length &&
+                args[valueIndex].IndexOf("Origin:", StringComparison.OrdinalIgnoreCase) < 0)
+            {
+                string v = args[valueIndex];
+                if (v.Length > 0 && !v.EndsWith("\n"))
+                {
+                    v += "\r\n";
+                }
+                args[valueIndex] = v + OriginHeaderValue;
+            }
             return args;
         }
 
@@ -177,6 +218,66 @@ internal static class RkBitWrapper
             result.Add(args[i]);
         }
         return result.ToArray();
+    }
+
+    // radiko URL から局IDを取り出す。想定と違う形なら null（書き換えない）。
+    // 想定: https://f-radiko.smartstream.ne.jp/<局ID>/...
+    private static string ExtractStationId(string url)
+    {
+        Uri uri;
+        if (!Uri.TryCreate(url, UriKind.Absolute, out uri))
+        {
+            return null;
+        }
+        if (!string.Equals(uri.Host, RadikoHost, StringComparison.OrdinalIgnoreCase))
+        {
+            return null;
+        }
+        string[] segments = uri.AbsolutePath.Split(
+            new[] { '/' }, StringSplitOptions.RemoveEmptyEntries);
+        if (segments.Length == 0)
+        {
+            return null;
+        }
+        string stationId = Uri.UnescapeDataString(segments[0]);
+        if (stationId.Length == 0)
+        {
+            return null;
+        }
+        for (int i = 0; i < stationId.Length; i++)
+        {
+            char c = stationId[i];
+            bool ok = (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z')
+                || (c >= '0' && c <= '9') || c == '-' || c == '_';
+            if (!ok)
+            {
+                return null;
+            }
+        }
+        return stationId;
+    }
+
+    // 環境変数 RK_WRAPPER_LOG=1 のときだけ、書き換え前後の引数をログに残す。
+    private static void LogDebug(string exeDir, string selfBase,
+        string[] originalArgs, string[] finalArgs)
+    {
+        try
+        {
+            if (Environment.GetEnvironmentVariable("RK_WRAPPER_LOG") != "1")
+            {
+                return;
+            }
+            string line = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss")
+                + " [" + selfBase + "]\r\n"
+                + "  before: " + ArgvToCommandLine(originalArgs) + "\r\n"
+                + "  after : " + ArgvToCommandLine(finalArgs) + "\r\n";
+            File.AppendAllText(Path.Combine(exeDir, "rk-wrapper.log"),
+                line, Encoding.UTF8);
+        }
+        catch
+        {
+            // ログが書けなくても通常動作は継続する。
+        }
     }
 
     // 子プロセスを kill-on-close のジョブに入れる。
