@@ -5,6 +5,9 @@
 > RadiKool が渡す旧URLをラッパー側で新URLへ自動書き換えし、Origin に加えて Referer ヘッダーも付与します。
 > あわせて radiko の alliance 配信をエリアフリー用（`type=c`）に変更しています。
 > 変更したのは `ffmpeg_origin_wrapper.cs` のみです。ビルド済み exe を使う場合は `build.bat` で再ビルドしてください。
+>
+> **2026-12-31 追記**: 以前置いてあった `ffmpeg.wrapper.exe` は、ListenRadio 新URL対応が入っていない古いバイナリだったため削除しました。
+> 代わりに、通常版 `ffmpeg.wrapper.exe.b`（radiko `type=b`）とエリアフリー版 `ffmpeg.wrapper.exe.c`（radiko `type=c`）を置いています。どちらも ListenRadio 新URL対応入りです。
 
 **RadiKool で LR 系・radiko 系の放送局を「録音」も「再生」もできるようにするラッパー**です。
 
@@ -38,8 +41,9 @@ RadiKool ─再生─▶ ffplay.exe（ラッパー）─┤
 
 ## 導入
 
-1. [`rk-bit-wrapper.zip`](https://github.com/ishiinorifumi/rk-bit-wrapper/releases/download/1.0/rk-bit-wrapper.zip) を解凍します。
-2. 中のファイル（`ffmpeg.wrapper.exe` / `wrap_n_rename_ffmpeg.bat` / `unwrap.bat`）を、
+1. 通常版 `ffmpeg.wrapper.exe.b`（radiko `type=b`）か、エリアフリー版 `ffmpeg.wrapper.exe.c`（radiko `type=c`）のどちらか一方をダウンロードし、`ffmpeg.wrapper.exe` にリネームします。
+   （以前の `ffmpeg.wrapper.exe` は古いバイナリだったため削除済みです。使わないでください。）
+2. リネームした `ffmpeg.wrapper.exe` と、`wrap_n_rename_ffmpeg.bat` / `unwrap.bat` を、
    **RadiKool の `libs` フォルダ**にコピーします。
    （`libs` は本物の `ffmpeg.exe` / `ffplay.exe` が入っているフォルダです。例: `…\radikool\libs`）
 3. **RadiKool を終了**（再生・録音も停止）してから `wrap_n_rename_ffmpeg.bat` を実行します。
@@ -80,7 +84,9 @@ RadiKool ─再生─▶ ffplay.exe（ラッパー）─┤
 | ファイル | 役割 |
 |---|---|
 | `ffmpeg_origin_wrapper.cs` | ラッパー本体のソース（C#・ffmpeg/ffplay 兼用） |
-| `ffmpeg.wrapper.exe` | ビルド済みラッパー（ffmpeg.exe / ffplay.exe の両方にコピーして使う） |
+| `ffmpeg.wrapper.exe.b` | ビルド済みラッパー・通常版（radiko `type=b`、ListenRadio 新URL対応入り） |
+| `ffmpeg.wrapper.exe.c` | ビルド済みラッパー・エリアフリー版（radiko `type=c`、ListenRadio 新URL対応入り） |
+| ~~`ffmpeg.wrapper.exe`~~ | 古いバイナリ（ListenRadio 新URL未対応）のため 2026-12-31 に削除 |
 | `wrap_n_rename_ffmpeg.bat` | 導入（本物退避＋ラッパー有効化） |
 | `unwrap.bat` | 取り外し（本物へ復元） |
 | `build.bat` | ソースからビルド |
@@ -101,7 +107,7 @@ RadiKool ─再生─▶ ffplay.exe（ラッパー）─┤
 - 私的利用の範囲でご利用ください。
 - 配信側の仕様変更により、将来動作しなくなる可能性があります。
 - `ffmpeg` / `ffplay` 本体は同梱していません（RadiKool 同梱のものを利用します）。
-- `ffmpeg.wrapper.exe` は署名されていないため、初回実行時に Windows SmartScreen や
+- `ffmpeg.wrapper.exe.b` / `ffmpeg.wrapper.exe.c` は署名されていないため、初回実行時に Windows SmartScreen や
   ウイルス対策ソフトが警告を出す場合があります。気になる場合は `build.bat` で
   自分でビルドしてください。
 - 本プログラムは「現状のまま（As-Is）」提供されます。制作者は、本プログラムの動作保証、バグの修正、または特定の目的への適合性について一切保証いたしません。本プログラムの使用に関連して生じた直接的、間接的、付随的、派生的な損害について、制作者は一切の責任を負わないものとします。
