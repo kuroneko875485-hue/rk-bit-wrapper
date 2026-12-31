@@ -1,13 +1,13 @@
 # rk-bit-wrapper
 
+これはrk-bit-wrapperのフォークです
 > **フォーク版の変更点（2026-12-24）**
 > 2026年12月19日頃の ListenRadio 配信URL変更（旧 `http://mtist.as.smartstream.ne.jp` → 新 `https://lrst.smartstream.ne.jp`）に対応しました。
 > RadiKool が渡す旧URLをラッパー側で新URLへ自動書き換えし、Origin に加えて Referer ヘッダーも付与します。
 > あわせて radiko の alliance 配信をエリアフリー用（`type=c`）に変更しています。
 > 変更したのは `ffmpeg_origin_wrapper.cs` のみです。バイナリは配布していないので、`build.bat` でビルドしてください。
 >
-> **2026-12-31 追記**: 以前置いてあった `ffmpeg.wrapper.exe` は、ListenRadio 新URL対応が入っていない古いバイナリだったため削除しました。
-> その後置いた通常版 `ffmpeg.wrapper.exe.b`（radiko `type=b`）とエリアフリー版 `ffmpeg.wrapper.exe.c`（radiko `type=c`）も、環境によってうまくいかない人がいたため削除しました。
+> **2026-12-31 
 > バイナリは配布していません。エリアフリーの有無に合わせてソースを変更し、自分でビルドしてください（下記「エリアフリーについて」参照）。
 
 **RadiKool で LR 系・radiko 系の放送局を「録音」も「再生」もできるようにするラッパー**です。
