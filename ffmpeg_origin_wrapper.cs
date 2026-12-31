@@ -129,8 +129,8 @@ internal static class RkBitWrapper
             {
                 string stationId = args[i].Split('/')[3];
                 args[i] = "https://alliance-stream-radiko.smartstream.ne.jp/so/playlist.m3u8?station_id=" + stationId + "&l=195&type=c&lsid=alliance&noad=1";
-            // エリアフリーの場合は以下のコメントを外し、上の行をコメントアウトする
-            //  args[i] = "https://alliance-stream-radiko.smartstream.ne.jp/so/playlist.m3u8?station_id=" + stationId + "&l=195&type=c&lsid=alliance&noad=1";
+                // 上がエリアフリー版（type=c）。エリアフリーでない場合は下の type=b の行に差し替える
+                // args[i] = "https://alliance-stream-radiko.smartstream.ne.jp/so/playlist.m3u8?station_id=" + stationId + "&l=195&type=b&lsid=alliance&noad=1";
 
             }
             // LR 旧URL（http://mtist...）を新URL（https://lrst...）へ書き換える（大文字小文字不問）
