@@ -90,7 +90,7 @@ RadiKool ─再生─▶ ffplay.exe（ラッパー）─┤
 | `wrap_n_rename_ffmpeg.bat` | 導入（本物退避＋ラッパー有効化） |
 | `unwrap.bat` | 取り外し（本物へ復元） |
 | `build.bat` | ソースからビルド |
-| `rk-bit-wrapper.zip` | 配布用一式 |
+| ~~`rk-bit-wrapper.zip`~~ | 古い exe・ソース同梱のため 2026-12-31 に削除 |
 
 ## カスタマイズ
 
